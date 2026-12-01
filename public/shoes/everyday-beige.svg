@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img"><title>Beige everyday sneaker — product illustration</title><defs>
+<linearGradient id="upper" x1="0" y1="0" x2="0.3" y2="1"><stop stop-color="#e5d6bb"/><stop offset="1" stop-color="#c0a581"/></linearGradient>
+<linearGradient id="sole" x2="0" y2="1"><stop stop-color="#fffef8"/><stop offset="1" stop-color="#d5d7c9"/></linearGradient>
+<filter id="shadow" x="-30%" width="160%" y="-100%" height="300%"><feGaussianBlur stdDeviation="7"/></filter>
+<pattern id="mesh" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.65" fill="#25332d" opacity=".15"/></pattern>
+</defs>
+<ellipse cx="244" cy="247" rx="160" ry="10" fill="#263c28" opacity=".13" filter="url(#shadow)"/>
+<path d="M69 213 Q94 221 143 218 L357 207 Q399 199 416 207 L416 225 Q398 244 349 245 L103 245 Q75 242 67 233Z" fill="url(#sole)" stroke="#b8beb1" stroke-width="1.5"/>
+<path d="M72 233 Q172 241 284 235 L392 226" fill="none" stroke="#bfc4b7" stroke-width="1.3"/>
+<path d="M94 245H348Q391 246 411 229" fill="none" stroke="#737f67" stroke-width="4"/>
+<path d="M71 212 L79 135 Q82 124 99 131 L134 152 Q145 159 162 151 L198 117 Q211 110 222 121 L261 163 Q279 178 320 181 L373 186 Q403 190 416 207 Q404 221 359 225 L115 228 Q83 226 71 212Z" fill="url(#upper)" stroke="#a88e6d" stroke-width="1.6"/>
+<path d="M81 137L110 156Q137 178 164 158L191 131" fill="none" stroke="#7c6d54" stroke-width="11"/>
+<path d="M77 164L116 180L107 224M133 173L148 225M244 157L217 179L236 222M320 183Q306 199 313 224" fill="none" stroke="#a88e6d" stroke-width="1.2"/>
+<path d="M161 156L184 138L220 174L193 192Z" fill="#d8c4a4" stroke="#a88e6d" stroke-width="1"/>
+<path d="M170 148L197 155M179 140L207 163M189 134L217 172M160 159L187 164" stroke="#e5d6bb" stroke-width="4" stroke-linecap="round"/>
+<path d="M244 185L257 194L286 184L268 210L250 210L230 198Z" fill="#7c6d54"/>
+<path d="M333 193L387 201M333 201L399 210" stroke="#a88e6d" stroke-width="1" stroke-dasharray="2 4" opacity=".6"/>
+<path d="M87 187L96 215M98 192L105 216" stroke="#a88e6d" stroke-width="1.2"/>
+</svg>

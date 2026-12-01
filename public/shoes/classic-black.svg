@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img"><title>Black leather loafer — product illustration</title><defs>
+<linearGradient id="upper" x1="0" y1="0" x2="0.3" y2="1"><stop stop-color="#646963"/><stop offset="1" stop-color="#343a36"/></linearGradient>
+<linearGradient id="sole" x2="0" y2="1"><stop stop-color="#fffef8"/><stop offset="1" stop-color="#d5d7c9"/></linearGradient>
+<filter id="shadow" x="-30%" width="160%" y="-100%" height="300%"><feGaussianBlur stdDeviation="7"/></filter>
+<pattern id="mesh" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.65" fill="#25332d" opacity=".15"/></pattern>
+</defs>
+<ellipse cx="244" cy="247" rx="160" ry="10" fill="#263c28" opacity=".13" filter="url(#shadow)"/>
+<path d="M72 206L84 151Q88 137 108 144L143 159Q170 145 188 149L215 165L341 171Q391 172 410 204L410 222L93 230L71 216Z" fill="url(#upper)" stroke="#242c27" stroke-width="2"/>
+<path d="M88 151L125 170L151 164L177 150Q153 177 138 199L104 214L82 212Z" fill="#202823"/>
+<path d="M149 199Q169 174 210 173L341 179Q378 180 393 202L379 212L162 218Z" fill="#464e46" stroke="#858b7d" stroke-width="1.6"/>
+<path d="M155 200L175 215M160 193L183 213M169 186L192 214M179 181L201 214" stroke="#71796a" stroke-width="1.1"/>
+<path d="M199 168L194 211L233 212L245 176Z" fill="#343a36" stroke="#242c27" stroke-width="1.5"/>
+<path d="M207 183L227 185L223 192L207 191Z" fill="#202821"/>
+<path d="M74 218Q210 230 410 211L411 229Q299 245 86 240L72 232Z" fill="#483e35"/>
+<path d="M79 232L136 234L132 247L82 246Z" fill="#342f2b"/>
+<path d="M83 225Q250 236 401 220" stroke="#a39d83" fill="none" stroke-width="2"/>
+</svg>
