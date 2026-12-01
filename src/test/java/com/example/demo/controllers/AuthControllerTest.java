@@ -26,6 +26,37 @@ import static org.mockito.Mockito.*;
 class AuthControllerTest {
 
     @Test
+    void registrationNormalizesEmailBeforeLookupAndSaving() {
+        // Arrange: the submitted email contains spaces and uppercase letters.
+        UserRepository users = mock(UserRepository.class);
+        CartRepository carts = mock(CartRepository.class);
+        PasswordService passwords = mock(PasswordService.class);
+        AuthController controller = new AuthController(users, carts, passwords);
+
+        RegistrationRequest request = new RegistrationRequest(
+                "Sherbal", "Al Khouri", "  SHERBAL@Example.COM  ",
+                "75001", "1", "test-password");
+
+        when(users.findByEmailIgnoreCase("sherbal@example.com"))
+                .thenReturn(Optional.empty());
+        when(passwords.hash("test-password")).thenReturn("test-password-hash");
+        when(users.saveAndFlush(any(User.class))).thenAnswer(invocation -> {
+            User savedUser = invocation.getArgument(0);
+            savedUser.setId(42L);
+            return savedUser;
+        });
+
+        // Act: register using the unnormalized email.
+        controller.register(request);
+
+        // Assert: both the lookup and the saved user use the normalized email.
+        verify(users).findByEmailIgnoreCase("sherbal@example.com");
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(users).saveAndFlush(userCaptor.capture());
+        assertEquals("sherbal@example.com", userCaptor.getValue().getEmail());
+    }
+
+    @Test
     void registrationSavesUserAndCreatesCart() {
         // Arrange: the email is available, and saving assigns a user ID.
         UserRepository users = mock(UserRepository.class);
