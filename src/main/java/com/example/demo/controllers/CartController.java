@@ -49,6 +49,12 @@ public class CartController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
 
+	@PostMapping("/{userId}/pay")
+	public ResponseEntity<Void> pay(@PathVariable long userId) {
+		cartService.pay(userId);
+		return ResponseEntity.noContent().build();
+	}
+
 	@PutMapping("/{userId}/items/{cartItemId}/increase")
 	public ResponseEntity<CartResponse> increaseCartItem(@PathVariable long userId, @PathVariable long cartItemId) {
 		CartResponse response = cartService.increaseCartItem(userId, cartItemId);

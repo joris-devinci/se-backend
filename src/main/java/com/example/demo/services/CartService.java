@@ -1,10 +1,14 @@
 package com.example.demo.services;
 
+import java.util.Comparator;
+import java.util.List;
+
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.demo.exceptions.ConflictException;
+import com.example.demo.exceptions.NotFoundException;
 import com.example.demo.models.Cart;
 import com.example.demo.models.CartItem;
 import com.example.demo.models.Shoe;
@@ -114,5 +118,23 @@ public class CartService {
         cartItemRepository.deleteByIdAndCart_Id(cartItemId, cart.getId());
     
         return modelMapper.map(cart, CartResponse.class);
+    }
+
+    @Transactional
+    public void pay(long userId) {
+        Cart cart = cartRepository.findForUpdateByUserId(userId);
+        if (cart == null) {
+            throw new NotFoundException("Cart not found.");
+        }
+
+        List<CartItem> items = cart.getCartItems().stream()
+            .sorted(Comparator.comparingLong(item -> item.getShoe().getId()))
+            .toList();
+        for (CartItem item : items) {
+            if (shoeRepository.decreaseStockIfAvailable(item.getShoe().getId(), item.getAmount()) == 0) {
+                throw new ConflictException("Not enough stock available for this item.");
+            }
+        }
+        cartItemRepository.deleteAll(items);
     }
 }

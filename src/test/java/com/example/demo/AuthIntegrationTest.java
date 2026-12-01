@@ -134,6 +134,90 @@ class AuthIntegrationTest {
         assertTrue(noLongerInStock.body().contains("Not enough stock"));
         assertEquals(2,cartItems.findById(cartItem.getId()).orElseThrow().getAmount());
     }
+    @Test void payClearsCartAndReducesStock() throws Exception {
+        String registration="""
+            {"first_name":"Pay","last_name":"Test","email":"pay@example.com",
+             "postcode":"75001","house_number":"12B","password":"student-password"}
+            """;
+        assertEquals(201,call("POST","/user/register",registration,null,null).statusCode());
+        var login=call("POST","/user/login",
+            "{\"email\":\"pay@example.com\",\"password\":\"student-password\"}",null,null);
+        assertEquals(200,login.statusCode());
+        String cookie=login.headers().firstValue("Set-Cookie").orElseThrow().split(";",2)[0];
+        long userId=users.findByEmailIgnoreCase("pay@example.com").orElseThrow().getId();
+        long cartId=carts.findByUser_Id(userId).getId();
+
+        Shoe first=new Shoe();
+        first.setName("First pay test shoe");
+        first.setStock(5);
+        first=shoes.saveAndFlush(first);
+        Shoe second=new Shoe();
+        second.setName("Second pay test shoe");
+        second.setStock(4);
+        second=shoes.saveAndFlush(second);
+        long firstId=first.getId(), secondId=second.getId();
+        String cartPath="/cart/"+userId;
+        assertEquals(201,call("POST",cartPath+"/items",
+            "{\"shoeId\":"+firstId+",\"amount\":2}",cookie,null).statusCode());
+        assertEquals(201,call("POST",cartPath+"/items",
+            "{\"shoeId\":"+secondId+",\"amount\":3}",cookie,null).statusCode());
+        assertEquals(401,call("POST",cartPath+"/pay",null,null,null).statusCode());
+        assertEquals(403,call("POST","/cart/999999/pay",null,cookie,null).statusCode());
+
+        second.setStock(2);
+        shoes.saveAndFlush(second);
+        var insufficient=call("POST",cartPath+"/pay",null,cookie,null);
+        assertEquals(409,insufficient.statusCode());
+        assertTrue(insufficient.body().contains("Not enough stock"));
+        assertEquals(5,shoes.findById(firstId).orElseThrow().getStock());
+        assertEquals(2,shoes.findById(secondId).orElseThrow().getStock());
+        assertEquals(2,cartItems.findByCart_IdAndShoe_Id(cartId,firstId).orElseThrow().getAmount());
+        assertEquals(3,cartItems.findByCart_IdAndShoe_Id(cartId,secondId).orElseThrow().getAmount());
+
+        second.setStock(4);
+        shoes.saveAndFlush(second);
+        assertEquals(204,call("POST",cartPath+"/pay",null,cookie,null).statusCode());
+        assertEquals(3,shoes.findById(firstId).orElseThrow().getStock());
+        assertEquals(1,shoes.findById(secondId).orElseThrow().getStock());
+        assertTrue(cartItems.findByCart_IdAndShoe_Id(cartId,firstId).isEmpty());
+        assertTrue(cartItems.findByCart_IdAndShoe_Id(cartId,secondId).isEmpty());
+        assertEquals(204,call("POST",cartPath+"/pay",null,cookie,null).statusCode());
+        assertEquals(3,shoes.findById(firstId).orElseThrow().getStock());
+        assertEquals(1,shoes.findById(secondId).orElseThrow().getStock());
+    }
+    @Test void concurrentPaymentsCannotOversell() throws Exception {
+        Shoe shoe=new Shoe();
+        shoe.setName("Concurrent pay test shoe");
+        shoe.setStock(1);
+        long shoeId=shoes.saveAndFlush(shoe).getId();
+        HttpRequest[] requests=new HttpRequest[2];
+        long[] cartIds=new long[2];
+        for (int i=0;i<2;i++) {
+            String email="concurrent"+i+"@example.com";
+            String registration="{\"first_name\":\"Pay\",\"last_name\":\"Test\",\"email\":\""+email+
+                "\",\"postcode\":\"75001\",\"house_number\":\"12B\",\"password\":\"student-password\"}";
+            assertEquals(201,call("POST","/user/register",registration,null,null).statusCode());
+            var login=call("POST","/user/login",
+                "{\"email\":\""+email+"\",\"password\":\"student-password\"}",null,null);
+            assertEquals(200,login.statusCode());
+            String cookie=login.headers().firstValue("Set-Cookie").orElseThrow().split(";",2)[0];
+            long userId=users.findByEmailIgnoreCase(email).orElseThrow().getId();
+            cartIds[i]=carts.findByUser_Id(userId).getId();
+            String cartPath="/cart/"+userId;
+            assertEquals(201,call("POST",cartPath+"/items",
+                "{\"shoeId\":"+shoeId+",\"amount\":1}",cookie,null).statusCode());
+            requests[i]=HttpRequest.newBuilder(URI.create("http://localhost:"+port+cartPath+"/pay"))
+                .timeout(Duration.ofSeconds(20)).header("Cookie",cookie)
+                .POST(HttpRequest.BodyPublishers.noBody()).build();
+        }
+        var first=client.sendAsync(requests[0],HttpResponse.BodyHandlers.ofString());
+        var second=client.sendAsync(requests[1],HttpResponse.BodyHandlers.ofString());
+        int firstStatus=first.get().statusCode(), secondStatus=second.get().statusCode();
+        assertTrue((firstStatus==204 && secondStatus==409) || (firstStatus==409 && secondStatus==204));
+        assertEquals(0,shoes.findById(shoeId).orElseThrow().getStock());
+        assertNotEquals(cartItems.findByCart_IdAndShoe_Id(cartIds[0],shoeId).isPresent(),
+            cartItems.findByCart_IdAndShoe_Id(cartIds[1],shoeId).isPresent());
+    }
     @Test void passwordHashesHaveRandomSalt() {
         var service=new com.example.demo.services.PasswordService();
         String first=service.hash("password"), second=service.hash("password");

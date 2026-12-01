@@ -64,6 +64,10 @@ Adding or increasing a cart item beyond its available stock returns HTTP 409 wit
 `{"detail":"Not enough stock available for this item."}`. Adding items to a cart
 does not reserve stock.
 
+`POST /cart/{userId}/pay` clears the user's cart and deducts its quantities from
+shoe stock. If there is insufficient stock, it returns HTTP 409 and leaves the
+cart and stock unchanged. No payment or order is created.
+
 Accounts are saved automatically in `data/demo.mv.db` using H2; no separate database
 installation is needed. This local database is ignored by Git. The H2 browser
 console is disabled. Login sessions expire after 24 hours of inactivity; log in
