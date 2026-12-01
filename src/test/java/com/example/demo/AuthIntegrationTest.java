@@ -3,7 +3,9 @@ package com.example.demo;
 import java.net.*;
 import java.net.http.*;
 import java.time.Duration;
+import com.example.demo.repositories.UserRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 })
 class AuthIntegrationTest {
     @Value("${local.server.port}") int port;
+    @Autowired UserRepository users;
     HttpClient client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     HttpResponse<String> call(String method, String path, String json, String cookie, String origin) throws Exception {
@@ -34,6 +37,7 @@ class AuthIntegrationTest {
         assertEquals(400,call("POST","/user/register",body.replace("Ada"," "),null,null).statusCode());
         var registered=call("POST","/user/register",body,null,null);
         assertEquals(201,registered.statusCode());
+        assertFalse(users.findByEmailIgnoreCase("ada@example.com").orElseThrow().isAdmin());
         assertFalse(registered.body().contains("password"));
         assertEquals(409,call("POST","/user/register",body.replace("ada@","ADA@"),null,null).statusCode());
         String login="{\"email\":\"ada@example.com\",\"password\":\"student-password\"}";
@@ -60,6 +64,19 @@ class AuthIntegrationTest {
         assertEquals(204,call("POST","/user/logout",null,secondCookie,null).statusCode());
         assertEquals(401,call("GET","/user/me",null,secondCookie,null).statusCode());
         assertEquals(204,call("POST","/user/logout",null,null,null).statusCode());
+    }
+    @Test void registrationCannotGrantAdmin() throws Exception {
+        String body="""
+            {"first_name":"Grace","last_name":"Hopper","email":"grace@example.com",
+             "postcode":"75001","house_number":"12B","password":"student-password","admin":true}
+            """;
+        var response=call("POST","/user/register",body,null,null);
+        if (response.statusCode()==201) {
+            assertFalse(users.findByEmailIgnoreCase("grace@example.com").orElseThrow().isAdmin());
+        } else {
+            assertEquals(400,response.statusCode());
+            assertTrue(users.findByEmailIgnoreCase("grace@example.com").isEmpty());
+        }
     }
     @Test void passwordHashesHaveRandomSalt() {
         var service=new com.example.demo.services.PasswordService();
