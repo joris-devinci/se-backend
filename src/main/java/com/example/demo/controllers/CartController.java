@@ -1,10 +1,13 @@
 package com.example.demo.controllers;
 
+import java.util.Map;
+
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.demo.models.dtos.CartItemRequest;
 import com.example.demo.models.dtos.CartResponse;
+import com.example.demo.exceptions.ConflictException;
 import com.example.demo.services.CartService;
 import org.springframework.web.bind.annotation.PutMapping;
 
@@ -27,6 +31,11 @@ public class CartController {
 		this.cartService = cartService;
 	}
 
+	@ExceptionHandler(ConflictException.class)
+	public ResponseEntity<Map<String, String>> handleConflict(ConflictException exception) {
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("detail", exception.getMessage()));
+	}
+
 	@GetMapping("/{userId}")
 	public ResponseEntity<CartResponse> getCart(@PathVariable long userId) {
 		CartResponse response = cartService.getCartByUserId(userId);
@@ -38,6 +47,12 @@ public class CartController {
 			@Valid @RequestBody CartItemRequest request) {
 		CartResponse response = cartService.addCartItem(userId, request);
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	}
+
+	@PostMapping("/{userId}/pay")
+	public ResponseEntity<Void> pay(@PathVariable long userId) {
+		cartService.pay(userId);
+		return ResponseEntity.noContent().build();
 	}
 
 	@PutMapping("/{userId}/items/{cartItemId}/increase")

@@ -1,10 +1,14 @@
 package com.example.demo.services;
 
+import java.util.Comparator;
+import java.util.List;
+
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.demo.exceptions.ConflictException;
+import com.example.demo.exceptions.NotFoundException;
 import com.example.demo.models.Cart;
 import com.example.demo.models.CartItem;
 import com.example.demo.models.Shoe;
@@ -40,14 +44,15 @@ public class CartService {
         Cart cart = cartRepository.findByUser_Id(userId);
         Shoe shoe = shoeRepository.getReferenceById(request.getShoeId());
         
-        // If cart already has this shoe in its cart just add values to it
         CartItem cartItem = cartItemRepository.findByCart_IdAndShoe_Id(cart.getId(), shoe.getId())
-            .orElseGet(() -> {
-                CartItem newItem = new CartItem(0L, 0, shoe, cart);
-                cart.getCartItems().add(newItem);
-                return newItem;
-            });
-        
+            .orElse(null);
+        int currentAmount = cartItem == null ? 0 : cartItem.getAmount();
+        checkStock(shoe, (long) currentAmount + request.getAmount());
+        if (cartItem == null) {
+            cartItem = new CartItem(0L, 0, shoe, cart);
+            cart.getCartItems().add(cartItem);
+        }
+
         cartItem.setAmount(cartItem.getAmount() + request.getAmount());
         cartItemRepository.save(cartItem);
 
@@ -71,11 +76,18 @@ public class CartService {
         if (!cartItem.getCart().getUser().getId().equals(userId)) {
             throw new com.example.demo.exceptions.ForbiddenException("Access denied.");
         }
+        checkStock(cartItem.getShoe(), (long) cartItem.getAmount() + 1);
         cartItem.setAmount(cartItem.getAmount() + 1);
         cartItemRepository.save(cartItem);
         
         Cart cart = cartRepository.findByUser_Id(userId);
         return modelMapper.map(cart, CartResponse.class);
+    }
+
+    private void checkStock(Shoe shoe, long requestedAmount) {
+        if (requestedAmount > shoe.getStock()) {
+            throw new ConflictException("Not enough stock available for this item.");
+        }
     }
 
     @Transactional
@@ -106,5 +118,23 @@ public class CartService {
         cartItemRepository.deleteByIdAndCart_Id(cartItemId, cart.getId());
     
         return modelMapper.map(cart, CartResponse.class);
+    }
+
+    @Transactional
+    public void pay(long userId) {
+        Cart cart = cartRepository.findForUpdateByUserId(userId);
+        if (cart == null) {
+            throw new NotFoundException("Cart not found.");
+        }
+
+        List<CartItem> items = cart.getCartItems().stream()
+            .sorted(Comparator.comparingLong(item -> item.getShoe().getId()))
+            .toList();
+        for (CartItem item : items) {
+            if (shoeRepository.decreaseStockIfAvailable(item.getShoe().getId(), item.getAmount()) == 0) {
+                throw new ConflictException("Not enough stock available for this item.");
+            }
+        }
+        cartItemRepository.deleteAll(items);
     }
 }

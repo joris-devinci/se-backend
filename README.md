@@ -1,5 +1,7 @@
 # Install guide
 
+surefire:3.5.6:test
+
 1. Install JDK 21
 - https://adoptium.net/download?link=https%3A%2F%2Fgithub.com%2Fadoptium%2Ftemurin21-binaries%2Freleases%2Fdownload%2Fjdk-21.0.12.1%252B1%2FOpenJDK21U-jdk_x64_windows_hotspot_21.0.12.1_1.msi&vendor=Adoptium
 ---
@@ -57,6 +59,14 @@ frontend uses a different port, replace that origin in `FRONTEND_ORIGINS`. Use
 
 Open `http://localhost:8080/user/me` to check the backend. Before login, the expected
 response is HTTP 401 with `{"detail":"Please log in to continue."}`.
+
+Adding or increasing a cart item beyond its available stock returns HTTP 409 with
+`{"detail":"Not enough stock available for this item."}`. Adding items to a cart
+does not reserve stock.
+
+`POST /cart/{userId}/pay` clears the user's cart and deducts its quantities from
+shoe stock. If there is insufficient stock, it returns HTTP 409 and leaves the
+cart and stock unchanged. No payment or order is created.
 
 Accounts are saved automatically in `data/demo.mv.db` using H2; no separate database
 installation is needed. This local database is ignored by Git. The H2 browser
