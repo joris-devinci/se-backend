@@ -29,6 +29,62 @@ import static org.mockito.Mockito.*;
 class AuthControllerTest {
 
     @Test
+    void loginRejectsWrongPasswordWithoutCreatingSession() {
+        // Arrange: the account exists, but the password does not match.
+        UserRepository users = mock(UserRepository.class);
+        CartRepository carts = mock(CartRepository.class);
+        PasswordService passwords = mock(PasswordService.class);
+        AuthController controller = new AuthController(users, carts, passwords);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+
+        User user = new User();
+        user.setId(42L);
+        user.setPassword("stored-password-hash");
+        LoginRequest credentials = new LoginRequest(
+                "sherbal@example.com", "wrong-password");
+
+        when(users.findByEmailIgnoreCase("sherbal@example.com"))
+                .thenReturn(Optional.of(user));
+        when(passwords.matches("wrong-password", "stored-password-hash"))
+                .thenReturn(false);
+
+        // Act: attempt to log in with the incorrect password.
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> controller.login(credentials, request));
+
+        // Assert: reject login before reading or creating a session.
+        assertEquals(HttpStatus.UNAUTHORIZED, error.getStatusCode());
+        verify(passwords).matches("wrong-password", "stored-password-hash");
+        verifyNoInteractions(request, carts);
+    }
+
+    @Test
+    void loginRejectsUnknownEmailWithoutCreatingSession() {
+        // Arrange: no account exists for the submitted email.
+        UserRepository users = mock(UserRepository.class);
+        CartRepository carts = mock(CartRepository.class);
+        PasswordService passwords = mock(PasswordService.class);
+        AuthController controller = new AuthController(users, carts, passwords);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        LoginRequest credentials = new LoginRequest(
+                "unknown@example.com", "test-password");
+
+        when(users.findByEmailIgnoreCase("unknown@example.com"))
+                .thenReturn(Optional.empty());
+
+        // Act: attempt to log in with an email that is not registered.
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> controller.login(credentials, request));
+
+        // Assert: reject login without checking a password or creating a session.
+        assertEquals(HttpStatus.UNAUTHORIZED, error.getStatusCode());
+        verify(users).findByEmailIgnoreCase("unknown@example.com");
+        verifyNoInteractions(passwords, request, carts);
+    }
+
+    @Test
     void loginWithValidCredentialsCreatesSession() {
         // Arrange: an existing user and a password that matches their hash.
         UserRepository users = mock(UserRepository.class);
