@@ -37,6 +37,7 @@ export function CartProvider({ children }) {
     increaseItem: id => store.mutate('increaseItem', id),
     decreaseItem: id => store.mutate('decreaseItem', id),
     removeItem: id => store.mutate('removeItem', id),
+    pay: () => store.mutate('pay'),
     selectItem,
     selectAll: selected => setDeselected(selected ? new Set() : new Set(items.map(item => String(item.id)))),
     isSelected: id => !deselected.has(String(id)),

@@ -53,7 +53,9 @@ export default function MyCart() {
             <dl className="cart-summary-details"><div><dt>Products selected</dt><dd>{cart.selectedItems.length}</dd></div>
               <div><dt>Quantity</dt><dd>{cart.selectedItemCount} {cart.selectedItemCount === 1 ? 'pair' : 'pairs'}</dd></div>
               <div className="cart-summary-total"><dt>Total</dt><dd>{euro.format(cart.selectedTotalCents / 100)}</dd></div>
-            </dl><p className="text-secondary small mb-0">Checkout is not available yet.</p>
+            </dl><p className="text-secondary small mb-0">Pay processes every item in your cart.</p>
+              {!allSelected && <p className="small">Select all items to pay for this cart.</p>}
+              <button type="button" className="btn hero-button mt-3" disabled={disabled || !allSelected} onClick={() => change(cart.pay)}>{cart.busy ? 'Updating cart…' : 'Pay'}</button>
           </aside>
         </div>)}
       </>}

@@ -96,3 +96,36 @@ test('missing cart items or another account response is an error, never an empty
   assert.equal(store.getSnapshot().status, 'error');
   assert.equal(store.getSnapshot().cart, null);
 });
+
+test('pay posts once without a body and reloads the persisted cart after 204', async () => {
+  const calls = [];
+  let paid = false;
+  const api = createCartApi(createApiClient({ baseUrl: 'http://backend.invalid', fetchImpl: async (url, options) => {
+    calls.push([options.method, new URL(url).pathname]);
+    if (options.method === 'POST') {
+      assert.equal(options.body, undefined);
+      assert.equal(options.credentials, 'include');
+      paid = true;
+      return new Response(null, { status: 204 });
+    }
+    return Response.json(cart(paid ? [] : [item]));
+  }}));
+  const store = createCartStore(api);
+  store.setOwner(7); await store.load();
+  assert.equal((await store.mutate('pay')).ok, true);
+  assert.deepEqual(store.getSnapshot().cart.items, []);
+  assert.deepEqual(calls, [['GET', '/cart/7'], ['POST', '/cart/7/pay'], ['GET', '/cart/7']]);
+});
+
+test('pay blocks overlapping requests and preserves the cart on a stock conflict', async () => {
+  const pending = deferred(); let payments = 0;
+  const store = createCartStore({ get: async () => cart([item]), pay: async () => { payments++; await pending.promise; throw new Error('Not enough stock available for this item.'); } });
+  store.setOwner(7); await store.load();
+  const payment = store.mutate('pay');
+  assert.equal((await store.mutate('pay')).ok, false);
+  pending.resolve();
+  assert.equal((await payment).ok, false);
+  assert.equal(payments, 1);
+  assert.deepEqual(store.getSnapshot().cart.items, [item]);
+  assert.equal(store.getSnapshot().needsRefresh, true);
+});

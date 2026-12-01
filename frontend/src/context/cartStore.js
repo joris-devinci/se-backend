@@ -45,13 +45,13 @@ export function createCartStore(api = cartApi) {
       if (current !== generation) return { ok: false, message: 'Your session changed. Please try again.' };
       // The checked-in CartController returns 204 for DELETE. Read the persisted
       // cart afterwards rather than treating an empty body as an empty cart.
-      if (method === 'removeItem' && response === undefined) {
+      if ((method === 'removeItem' || method === 'pay') && response === undefined) {
         response = await api.get(ownerId, { protectedRequest: true });
       }
       const cart = readCart(response, ownerId);
       if (current !== generation) return { ok: false, message: 'Your session changed. Please try again.' };
       publish({ cart, busy: false });
-      return { ok: true, message: 'Your cart has been updated.' };
+      return { ok: true, message: method === 'pay' ? 'Checkout completed successfully.' : 'Your cart has been updated.' };
     } catch (error) {
       if (current === generation) publish({ busy: false, error: error.message, needsRefresh: true });
       return { ok: false, message: error.message };

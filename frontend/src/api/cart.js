@@ -14,6 +14,7 @@ export function createCartApi(client = apiClient) {
     increaseItem: (userId, cartItemId, options) => client.put(`/cart/${encodeId(userId)}/items/${encodeId(cartItemId)}/increase`, undefined, options),
     decreaseItem: (userId, cartItemId, options) => client.put(`/cart/${encodeId(userId)}/items/${encodeId(cartItemId)}/decrease`, undefined, options),
     removeItem: (userId, cartItemId, options) => client.delete(`/cart/${encodeId(userId)}/items/${encodeId(cartItemId)}`, options),
+    pay: (userId, options) => client.post(`/cart/${encodeId(userId)}/pay`, undefined, options),
     updateItem: () => unsupportedOperation('Direct cart quantity/color/selection updates'),
     setSelection: () => unsupportedOperation('Persisting cart selection'),
   };
