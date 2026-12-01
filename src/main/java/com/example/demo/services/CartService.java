@@ -40,14 +40,15 @@ public class CartService {
         Cart cart = cartRepository.findByUser_Id(userId);
         Shoe shoe = shoeRepository.getReferenceById(request.getShoeId());
         
-        // If cart already has this shoe in its cart just add values to it
         CartItem cartItem = cartItemRepository.findByCart_IdAndShoe_Id(cart.getId(), shoe.getId())
-            .orElseGet(() -> {
-                CartItem newItem = new CartItem(0L, 0, shoe, cart);
-                cart.getCartItems().add(newItem);
-                return newItem;
-            });
-        
+            .orElse(null);
+        int currentAmount = cartItem == null ? 0 : cartItem.getAmount();
+        checkStock(shoe, (long) currentAmount + request.getAmount());
+        if (cartItem == null) {
+            cartItem = new CartItem(0L, 0, shoe, cart);
+            cart.getCartItems().add(cartItem);
+        }
+
         cartItem.setAmount(cartItem.getAmount() + request.getAmount());
         cartItemRepository.save(cartItem);
 
@@ -71,11 +72,18 @@ public class CartService {
         if (!cartItem.getCart().getUser().getId().equals(userId)) {
             throw new com.example.demo.exceptions.ForbiddenException("Access denied.");
         }
+        checkStock(cartItem.getShoe(), (long) cartItem.getAmount() + 1);
         cartItem.setAmount(cartItem.getAmount() + 1);
         cartItemRepository.save(cartItem);
         
         Cart cart = cartRepository.findByUser_Id(userId);
         return modelMapper.map(cart, CartResponse.class);
+    }
+
+    private void checkStock(Shoe shoe, long requestedAmount) {
+        if (requestedAmount > shoe.getStock()) {
+            throw new ConflictException("Not enough stock available for this item.");
+        }
     }
 
     @Transactional

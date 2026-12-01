@@ -3,6 +3,10 @@ package com.example.demo;
 import java.net.*;
 import java.net.http.*;
 import java.time.Duration;
+import com.example.demo.models.Shoe;
+import com.example.demo.repositories.CartItemRepository;
+import com.example.demo.repositories.CartRepository;
+import com.example.demo.repositories.ShoeRepository;
 import com.example.demo.repositories.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +22,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class AuthIntegrationTest {
     @Value("${local.server.port}") int port;
     @Autowired UserRepository users;
+    @Autowired ShoeRepository shoes;
+    @Autowired CartRepository carts;
+    @Autowired CartItemRepository cartItems;
     HttpClient client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     HttpResponse<String> call(String method, String path, String json, String cookie, String origin) throws Exception {
@@ -77,6 +84,55 @@ class AuthIntegrationTest {
             assertEquals(400,response.statusCode());
             assertTrue(users.findByEmailIgnoreCase("grace@example.com").isEmpty());
         }
+    }
+    @Test void cartQuantitiesCannotExceedStock() throws Exception {
+        String registration="""
+            {"first_name":"Stock","last_name":"Test","email":"stock@example.com",
+             "postcode":"75001","house_number":"12B","password":"student-password"}
+            """;
+        assertEquals(201,call("POST","/user/register",registration,null,null).statusCode());
+        String login="{\"email\":\"stock@example.com\",\"password\":\"student-password\"}";
+        var loggedIn=call("POST","/user/login",login,null,null);
+        assertEquals(200,loggedIn.statusCode());
+        String cookie=loggedIn.headers().firstValue("Set-Cookie").orElseThrow().split(";",2)[0];
+        long userId=users.findByEmailIgnoreCase("stock@example.com").orElseThrow().getId();
+        long cartId=carts.findByUser_Id(userId).getId();
+        Shoe shoe=new Shoe();
+        shoe.setName("Stock test shoe");
+        shoe.setStock(0);
+        shoe=shoes.saveAndFlush(shoe);
+        long shoeId=shoe.getId();
+        String cartPath="/cart/"+userId+"/items";
+        String item="{\"shoeId\":"+shoeId+",\"amount\":1}";
+
+        var outOfStock=call("POST",cartPath,item,cookie,null);
+        assertEquals(409,outOfStock.statusCode());
+        assertTrue(outOfStock.body().contains("Not enough stock"));
+        assertTrue(cartItems.findByCart_IdAndShoe_Id(cartId,shoeId).isEmpty());
+
+        shoe.setStock(2);
+        shoes.saveAndFlush(shoe);
+        assertEquals(201,call("POST",cartPath,item,cookie,null).statusCode());
+        var cartItem=cartItems.findByCart_IdAndShoe_Id(cartId,shoeId).orElseThrow();
+        String increasePath=cartPath+"/"+cartItem.getId()+"/increase";
+        assertEquals(200,call("PUT",increasePath,null,cookie,null).statusCode());
+
+        var increase=call("PUT",increasePath,null,cookie,null);
+        assertEquals(409,increase.statusCode());
+        assertTrue(increase.body().contains("Not enough stock"));
+        var add=call("POST",cartPath,item,cookie,null);
+        assertEquals(409,add.statusCode());
+        assertTrue(add.body().contains("Not enough stock"));
+        var overflow=call("POST",cartPath,item.replace("\"amount\":1","\"amount\":2147483647"),cookie,null);
+        assertEquals(409,overflow.statusCode());
+        assertEquals(2,cartItems.findById(cartItem.getId()).orElseThrow().getAmount());
+        assertEquals(2,shoes.findById(shoeId).orElseThrow().getStock());
+        shoe.setStock(0);
+        shoes.saveAndFlush(shoe);
+        var noLongerInStock=call("PUT",increasePath,null,cookie,null);
+        assertEquals(409,noLongerInStock.statusCode());
+        assertTrue(noLongerInStock.body().contains("Not enough stock"));
+        assertEquals(2,cartItems.findById(cartItem.getId()).orElseThrow().getAmount());
     }
     @Test void passwordHashesHaveRandomSalt() {
         var service=new com.example.demo.services.PasswordService();
