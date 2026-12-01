@@ -1,22 +1,74 @@
 package com.example.demo.controllers;
 
+import com.example.demo.models.Cart;
 import com.example.demo.models.User;
 import com.example.demo.models.dtos.RegistrationRequest;
 import com.example.demo.repositories.CartRepository;
 import com.example.demo.repositories.UserRepository;
 import com.example.demo.services.PasswordService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class AuthControllerTest {
+
+    @Test
+    void registrationSavesUserAndCreatesCart() {
+        // Arrange: the email is available, and saving assigns a user ID.
+        UserRepository users = mock(UserRepository.class);
+        CartRepository carts = mock(CartRepository.class);
+        PasswordService passwords = mock(PasswordService.class);
+        AuthController controller = new AuthController(users, carts, passwords);
+
+        RegistrationRequest request = new RegistrationRequest(
+                "Sherbal", "Al Khouri", "sherbal@example.com",
+                "75001", "1", "test-password");
+
+        when(users.findByEmailIgnoreCase("sherbal@example.com"))
+                .thenReturn(Optional.empty());
+        when(passwords.hash("test-password")).thenReturn("test-password-hash");
+        when(users.saveAndFlush(any(User.class))).thenAnswer(invocation -> {
+            User savedUser = invocation.getArgument(0);
+            savedUser.setId(42L);
+            return savedUser;
+        });
+
+        // Act: register a new account.
+        var response = controller.register(request);
+
+        // Assert: return the ID assigned when the user was saved.
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
+        Map<?, ?> body = assertInstanceOf(Map.class, response.getBody());
+        assertEquals(42L, body.get("id"));
+
+        // Capture the objects passed to the repositories for saving.
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        ArgumentCaptor<Cart> cartCaptor = ArgumentCaptor.forClass(Cart.class);
+        verify(users).saveAndFlush(userCaptor.capture());
+        verify(carts).save(cartCaptor.capture());
+
+        User savedUser = userCaptor.getValue();
+        Cart savedCart = cartCaptor.getValue();
+        assertEquals("Sherbal Al Khouri", savedUser.getName());
+        assertEquals("sherbal@example.com", savedUser.getEmail());
+        assertSame(savedUser, savedCart.getUser());
+        assertSame(savedCart, savedUser.getCart());
+        assertNotNull(savedCart.getCartItems());
+        assertTrue(savedCart.getCartItems().isEmpty());
+    }
 
     @Test
     void registrationRejectsDuplicateEmailWithoutSaving() {
