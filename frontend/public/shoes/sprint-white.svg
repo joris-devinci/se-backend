@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img"><title>White running shoe — product illustration</title><defs>
+<linearGradient id="upper" x1="0" y1="0" x2="0.3" y2="1"><stop stop-color="#fffdf5"/><stop offset="1" stop-color="#dedfd5"/></linearGradient>
+<linearGradient id="sole" x2="0" y2="1"><stop stop-color="#fffef8"/><stop offset="1" stop-color="#d5d7c9"/></linearGradient>
+<filter id="shadow" x="-30%" width="160%" y="-100%" height="300%"><feGaussianBlur stdDeviation="7"/></filter>
+<pattern id="mesh" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.65" fill="#25332d" opacity=".15"/></pattern>
+</defs>
+<ellipse cx="244" cy="247" rx="160" ry="10" fill="#263c28" opacity=".13" filter="url(#shadow)"/>
+<path d="M68 214L77 144Q80 127 96 137L124 158Q142 165 165 141L199 109L224 126L268 164Q284 179 322 180L376 188Q404 193 418 211L395 224L117 232Q82 231 68 214Z" fill="url(#upper)" stroke="#a6ada0" stroke-width="1.6"/>
+<path d="M81 142L105 163Q140 184 170 153L201 119" fill="none" stroke="#60775d" stroke-width="11"/>
+<path d="M82 172L136 190L152 226L110 227Z M240 160L274 184L322 187L319 219L254 224L214 186Z" fill="url(#mesh)"/>
+<path d="M146 177L168 158L221 211L198 224Z M188 144L203 131L265 187L248 207Z" fill="#c5d0bb" opacity=".85"/>
+<path d="M165 149L191 155M176 139L203 165M186 129L216 174M156 159L181 166" stroke="#eaf3ee" stroke-width="4" stroke-linecap="round"/>
+<path d="M278 187L299 194L338 190L315 211L288 214L260 201Z" fill="#5d7655"/>
+<path d="M72 217Q171 240 259 223L401 211L413 222Q348 250 242 249L111 249Q83 248 68 235Z" fill="#e3e9df" stroke="#a6b4ac"/>
+<path d="M130 236L145 247M158 238L175 249M187 238L203 250M218 237L233 249M252 234L263 247M281 230L292 243M310 226L321 240M340 222L350 235" stroke="#b5c2b7" stroke-width="2"/>
+</svg>
