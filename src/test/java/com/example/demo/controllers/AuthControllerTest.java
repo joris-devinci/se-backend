@@ -2,10 +2,13 @@ package com.example.demo.controllers;
 
 import com.example.demo.models.Cart;
 import com.example.demo.models.User;
+import com.example.demo.models.dtos.LoginRequest;
 import com.example.demo.models.dtos.RegistrationRequest;
 import com.example.demo.repositories.CartRepository;
 import com.example.demo.repositories.UserRepository;
 import com.example.demo.services.PasswordService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
@@ -24,6 +27,40 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class AuthControllerTest {
+
+    @Test
+    void loginWithValidCredentialsCreatesSession() {
+        // Arrange: an existing user and a password that matches their hash.
+        UserRepository users = mock(UserRepository.class);
+        CartRepository carts = mock(CartRepository.class);
+        PasswordService passwords = mock(PasswordService.class);
+        AuthController controller = new AuthController(users, carts, passwords);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        HttpSession session = mock(HttpSession.class);
+
+        User user = new User();
+        user.setId(42L);
+        user.setPassword("stored-password-hash");
+        LoginRequest credentials = new LoginRequest(
+                "sherbal@example.com", "test-password");
+
+        when(users.findByEmailIgnoreCase("sherbal@example.com"))
+                .thenReturn(Optional.of(user));
+        when(passwords.matches("test-password", "stored-password-hash"))
+                .thenReturn(true);
+        when(request.getSession(false)).thenReturn(null);
+        when(request.getSession(true)).thenReturn(session);
+
+        // Act: log in with the valid credentials.
+        Map<String, String> response = controller.login(credentials, request);
+
+        // Assert: return success and store the authenticated user ID in a session.
+        assertEquals("Logged in successfully.", response.get("message"));
+        verify(passwords).matches("test-password", "stored-password-hash");
+        verify(request).getSession(true);
+        verify(session).setAttribute("userId", 42L);
+        verifyNoInteractions(carts);
+    }
 
     @Test
     void registrationSavesPasswordHashInsteadOfPlainPassword() {
