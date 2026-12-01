@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img"><title>Olive outdoor boot — product illustration</title><defs>
+<linearGradient id="upper" x1="0" y1="0" x2="0.3" y2="1"><stop stop-color="#a0a475"/><stop offset="1" stop-color="#737b49"/></linearGradient>
+<linearGradient id="sole" x2="0" y2="1"><stop stop-color="#fffef8"/><stop offset="1" stop-color="#d5d7c9"/></linearGradient>
+<filter id="shadow" x="-30%" width="160%" y="-100%" height="300%"><feGaussianBlur stdDeviation="7"/></filter>
+<pattern id="mesh" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.65" fill="#25332d" opacity=".15"/></pattern>
+</defs>
+<ellipse cx="244" cy="247" rx="160" ry="10" fill="#263c28" opacity=".13" filter="url(#shadow)"/>
+<path d="M83 213L94 95Q100 84 122 90L174 102L198 91L220 104L224 154L260 180L355 184Q397 188 410 211L406 226L105 235L77 220Z" fill="url(#upper)" stroke="#4a5631" stroke-width="2"/>
+<path d="M96 97L143 113L175 111L198 102L216 110L212 134L172 139L96 122Z" fill="#3b472c"/>
+<path d="M100 139L141 156L139 220L89 214Z" fill="#8b925b"/>
+<path d="M151 147L172 133L206 137L233 175L199 204L146 215Z" fill="#7a8451" stroke="#adb384"/>
+<path d="M151 146L198 156M151 161L208 171M152 178L221 184M159 193L230 198" stroke="#c0b99b" stroke-width="3.5" stroke-linecap="round"/>
+<g fill="#b6ad86"><circle cx="151" cy="145" r="3"/><circle cx="198" cy="155" r="3"/><circle cx="151" cy="161" r="3"/><circle cx="208" cy="171" r="3"/><circle cx="152" cy="178" r="3"/><circle cx="221" cy="184" r="3"/></g>
+<path d="M253 185Q255 212 276 226L401 218Q401 195 355 190Z" fill="#465135"/>
+<path d="M80 217Q179 235 282 224L410 214L414 239L386 248L98 250L75 241Z" fill="#9d9b82" stroke="#777e69" stroke-width="2"/>
+<path d="M84 240L85 252L106 255L112 246L139 248L142 257L162 257L167 248L199 249L206 257L225 257L232 248L265 247L272 254L293 251L299 241L327 241L336 247L353 243L358 234L385 232L390 238L410 231" fill="none" stroke="#333b30" stroke-width="7"/>
+</svg>
