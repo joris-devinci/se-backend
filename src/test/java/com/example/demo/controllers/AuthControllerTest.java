@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -27,6 +28,62 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class AuthControllerTest {
+
+    @Test
+    void loginInvalidatesOldSessionBeforeCreatingNewSession() {
+        // Arrange: valid credentials and a request with an existing session.
+        UserRepository users = mock(UserRepository.class);
+        CartRepository carts = mock(CartRepository.class);
+        PasswordService passwords = mock(PasswordService.class);
+        AuthController controller = new AuthController(users, carts, passwords);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        HttpSession oldSession = mock(HttpSession.class);
+        HttpSession newSession = mock(HttpSession.class);
+
+        User user = new User();
+        user.setId(42L);
+        user.setPassword("stored-password-hash");
+        LoginRequest credentials = new LoginRequest(
+                "sherbal@example.com", "test-password");
+
+        when(users.findByEmailIgnoreCase("sherbal@example.com"))
+                .thenReturn(Optional.of(user));
+        when(passwords.matches("test-password", "stored-password-hash"))
+                .thenReturn(true);
+        when(request.getSession(false)).thenReturn(oldSession);
+        when(request.getSession(true)).thenReturn(newSession);
+
+        // Act: log in again while the old session exists.
+        controller.login(credentials, request);
+
+        // Assert: discard the old session before authenticating the new one.
+        InOrder order = inOrder(oldSession, request, newSession);
+        order.verify(oldSession).invalidate();
+        order.verify(request).getSession(true);
+        order.verify(newSession).setAttribute("userId", 42L);
+        verify(oldSession, never()).setAttribute(anyString(), any());
+    }
+
+    @Test
+    void currentUserRejectsRequestWithoutSession() {
+        // Arrange: the request has no session.
+        UserRepository users = mock(UserRepository.class);
+        CartRepository carts = mock(CartRepository.class);
+        PasswordService passwords = mock(PasswordService.class);
+        AuthController controller = new AuthController(users, carts, passwords);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getSession(false)).thenReturn(null);
+
+        // Act: request the profile without being logged in.
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> controller.me(request));
+
+        // Assert: reject the request without creating a session or loading a user.
+        assertEquals(HttpStatus.UNAUTHORIZED, error.getStatusCode());
+        verify(request, never()).getSession(true);
+        verifyNoInteractions(users, carts, passwords);
+    }
 
     @Test
     void loginRejectsWrongPasswordWithoutCreatingSession() {
