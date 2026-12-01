@@ -26,6 +26,37 @@ import static org.mockito.Mockito.*;
 class AuthControllerTest {
 
     @Test
+    void registrationSavesPasswordHashInsteadOfPlainPassword() {
+        // Arrange: the password service returns a known value for this password.
+        UserRepository users = mock(UserRepository.class);
+        CartRepository carts = mock(CartRepository.class);
+        PasswordService passwords = mock(PasswordService.class);
+        AuthController controller = new AuthController(users, carts, passwords);
+
+        RegistrationRequest request = new RegistrationRequest(
+                "Sherbal", "Al Khouri", "sherbal@example.com",
+                "75001", "1", "test-password");
+
+        when(users.findByEmailIgnoreCase("sherbal@example.com"))
+                .thenReturn(Optional.empty());
+        when(passwords.hash("test-password")).thenReturn("test-password-hash");
+        when(users.saveAndFlush(any(User.class))).thenAnswer(invocation -> {
+            User savedUser = invocation.getArgument(0);
+            savedUser.setId(42L);
+            return savedUser;
+        });
+
+        // Act: register the user with the plain password from the request.
+        controller.register(request);
+
+        // Assert: hash the submitted password and save the returned value.
+        verify(passwords).hash("test-password");
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(users).saveAndFlush(userCaptor.capture());
+        assertEquals("test-password-hash", userCaptor.getValue().getPassword());
+    }
+
+    @Test
     void registrationNormalizesEmailBeforeLookupAndSaving() {
         // Arrange: the submitted email contains spaces and uppercase letters.
         UserRepository users = mock(UserRepository.class);
