@@ -2,7 +2,7 @@
 
 ## Source of truth
 
-The frontend is wired to the actual Java source in `/Users/colder/Documents/GitHub/se-backend`, inspected on 2026-10-28. `backend-openapi.json` remains the original supplied Swagger snapshot; it differs from this checkout and is retained as historical input, not regenerated or presented as the live API.
+The frontend uses the Java backend in this repository. Shoe routes use `/shoes`, as defined in `src/main/java/com/example/demo/controllers/ShoeController.java`. `backend-openapi.json` remains the original supplied Swagger snapshot; it differs from this checkout and is retained as historical input, not regenerated or presented as the live API.
 
 The application no longer imports static shoes/orders or reads/writes profile/cart/order localStorage. Product image URLs are not rendered. Backend errors remain errors, with retry controls and no fabricated fallback data.
 
@@ -18,7 +18,7 @@ The backend allows its configured frontend origins with credentials. Use the sam
 
 | UI operation | Method and path | Behavior |
 | --- | --- | --- |
-| Browse shoes | GET `/api/shoes` | Public, array of persisted shoe entities |
+| Browse shoes | GET `/shoes` | Public, array of shoe response objects |
 | Register | POST `/user/register` | Creates account and cart; HTTP 201 |
 | Login | POST `/user/login` | Replaces session; HTTP 200 message object |
 | Verify session | GET `/user/me` | Current account and address fields, or 401 |
@@ -35,8 +35,8 @@ The backend allows its configured frontend origins with credentials. Use the sam
 ## Actual data shapes
 
 ```js
-// GET /api/shoes
-[{ id, name, price, stock, brand, colors, category }]
+// GET /shoes
+[{ id, name, price, stock, imageUrl, brand, colors }]
 
 // POST /user/register -- admin is always false from the registration form
 { first_name, last_name, email, postcode, house_number, password, admin: false }

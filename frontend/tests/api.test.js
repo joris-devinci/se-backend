@@ -21,9 +21,11 @@ function recorder() {
 
 function operationFor(call) {
   const pathname = new URL(call.url).pathname;
+  // Match current shoe URLs to the unchanged historical Swagger schemas.
+  const archivedPathname = pathname.replace(/^\/shoes(?=\/|$)/, '/api/shoes');
   const match = Object.entries(specification.paths).find(([path]) => {
     const expression = `^${path.replace(/\{[^}]+\}/g, '(-?\\d+)')}$`;
-    return new RegExp(expression).test(pathname);
+    return new RegExp(expression).test(archivedPathname);
   });
   assert.ok(match, `Undocumented backend path: ${pathname}`);
   const operation = match[1][call.method.toLowerCase()];
@@ -59,7 +61,7 @@ test('default configuration uses the OpenAPI server root without an extra /api p
   assert.equal(apiConfig.baseUrl, 'http://localhost:8080');
 });
 
-test('the archived Swagger scaffold retains its 19 request contracts (not live route availability)', async () => {
+test('the 19 scaffold request schemas are retained with current shoe URLs (not live availability)', async () => {
   const { client, calls } = recorder();
   const products = createProductsApi(client);
   const users = createUsersApi(client);
@@ -72,6 +74,13 @@ test('the archived Swagger scaffold retains its 19 request contracts (not live r
   await products.create(shoe);
   await products.update(3, shoe);
   assert.equal(await products.remove(3), undefined);
+  assert.deepEqual(calls.map(call => [call.method, new URL(call.url).pathname]), [
+    ['GET', '/shoes'],
+    ['GET', '/shoes/3'],
+    ['POST', '/shoes'],
+    ['PUT', '/shoes/3'],
+    ['DELETE', '/shoes/3'],
+  ]);
   await users.list();
   await users.get(7);
   await users.create(user);
@@ -146,7 +155,7 @@ test('int64 decimal string IDs retain precision and invalid IDs never reach fetc
   const { client, calls } = recorder();
   const products = createProductsApi(client);
   await products.get('9223372036854775807');
-  assert.equal(calls[0].url, 'https://backend.invalid/api/shoes/9223372036854775807');
+  assert.equal(calls[0].url, 'https://backend.invalid/shoes/9223372036854775807');
   for (const id of [undefined, '', 'shoe #1', 'row/1', 1.5, Number.MAX_SAFE_INTEGER + 1, '9223372036854775808']) {
     assert.throws(() => products.get(id), TypeError);
   }
@@ -155,7 +164,7 @@ test('int64 decimal string IDs retain precision and invalid IDs never reach fetc
 
 test('shared GET transport encodes queries and cookie credentials without claiming backend filter support', async () => {
   const { client, calls } = recorder();
-  await client.get('/api/shoes', { query: { search: '白色 shoes', brand: ['NIKE', 'ASICS'], page: 0, available: false, unused: null } });
+  await client.get('/shoes', { query: { search: '白色 shoes', brand: ['NIKE', 'ASICS'], page: 0, available: false, unused: null } });
   const url = new URL(calls[0].url);
   assert.equal(url.searchParams.get('search'), '白色 shoes');
   assert.deepEqual(url.searchParams.getAll('brand'), ['NIKE', 'ASICS']);
@@ -206,9 +215,9 @@ test('HTTP errors preserve status and validation details without retries', async
 
 test('HTML success and server errors cannot masquerade as valid JSON', async () => {
   const htmlSuccess = createApiClient({ fetchImpl: async () => new Response('<html>Vite fallback</html>') });
-  await assert.rejects(htmlSuccess.get('/api/shoes'), error => error.code === 'INVALID_RESPONSE');
+  await assert.rejects(htmlSuccess.get('/shoes'), error => error.code === 'INVALID_RESPONSE');
   const htmlError = createApiClient({ fetchImpl: async () => new Response('<html>internal details</html>', { status: 500 }) });
-  await assert.rejects(htmlError.get('/api/shoes'), error => error.status === 500 && error.message === 'The server could not complete the request. Please try again.');
+  await assert.rejects(htmlError.get('/shoes'), error => error.status === 500 && error.message === 'The server could not complete the request. Please try again.');
 });
 
 test('timeouts, cancellation and network failures have distinct error codes', async () => {
@@ -221,7 +230,7 @@ test('timeouts, cancellation and network failures have distinct error codes', as
   cancel.abort();
   await assert.rejects(cancelled, error => error.code === 'ABORTED');
   const network = createApiClient({ fetchImpl: async () => { throw new TypeError('offline'); } });
-  await assert.rejects(network.get('/api/shoes'), error => error.code === 'NETWORK_ERROR');
+  await assert.rejects(network.get('/shoes'), error => error.code === 'NETWORK_ERROR');
 });
 
 test('pre-cancelled requests and invalid paths never reach fetch', async () => {
@@ -229,9 +238,9 @@ test('pre-cancelled requests and invalid paths never reach fetch', async () => {
   const client = createApiClient({ fetchImpl: async () => { requests += 1; return Response.json({}); } });
   const controller = new AbortController();
   controller.abort();
-  await assert.rejects(client.get('/api/shoes', { signal: controller.signal }), error => error.code === 'ABORTED');
-  await assert.rejects(client.get('https://another.invalid/api/shoes'), TypeError);
-  await assert.rejects(client.get('//another.invalid/api/shoes'), TypeError);
-  await assert.rejects(client.get('/\\another.invalid/api/shoes'), TypeError);
+  await assert.rejects(client.get('/shoes', { signal: controller.signal }), error => error.code === 'ABORTED');
+  await assert.rejects(client.get('https://another.invalid/shoes'), TypeError);
+  await assert.rejects(client.get('//another.invalid/shoes'), TypeError);
+  await assert.rejects(client.get('/\\another.invalid/shoes'), TypeError);
   assert.equal(requests, 0);
 });

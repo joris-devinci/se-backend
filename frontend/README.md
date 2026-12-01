@@ -24,11 +24,11 @@ npm run dev
 
 Open **http://localhost:5173/**. Opening `index.html` directly does not run React/Vite.
 
-The default backend is `http://localhost:8080`. To change it, copy `.env.example` to `.env.local`, set `VITE_API_BASE_URL` to the **server root**, and restart Vite. Do not append `/api`: shoes use `/api/shoes`, authentication/users use `/user`, and carts use `/cart`. Use `localhost` for both services so cookie sessions work, and allow the frontend origin in the backend's `FRONTEND_ORIGINS`.
+The default backend is `http://localhost:8080`. To change it, copy `.env.example` to `.env.local`, set `VITE_API_BASE_URL` to the **server root**, and restart Vite. Do not append `/api`: shoes use `/shoes`, authentication/users use `/user`, and carts use `/cart`. Use `localhost` for both services so cookie sessions work, and allow the frontend origin in the backend's `FRONTEND_ORIGINS`.
 
 ## Connected behavior
 
-- Public browse page fetches `GET /api/shoes`, displays name, EUR price, brand, colors, stock and the category returned by this backend. Search, category/brand filters and sorting operate on those fetched records.
+- Public browse page fetches `GET /shoes`, displays name, EUR price, brand, colors, stock and an optional category when provided by the backend. Search, category/brand filters and sorting operate on those fetched records.
 - Product quantities start at zero. Adding sends the shoe's backend ID and requested amount to `POST /cart/{userId}/items`. Anonymous visitors get a login link.
 - Login and registration use the server, and `/user/me` verifies the cookie session. Account remains visible in navigation; private pages show a login prompt and return link when needed.
 - Account details use `GET /user/{id}` plus the address fields from `/user/me`. Logout calls `/user/logout`.
@@ -38,7 +38,7 @@ The default backend is `http://localhost:8080`. To change it, copy `.env.example
 
 ## Backend limitations
 
-The actual backend source differs from the earlier Swagger snapshot. Its account POST/PUT/DELETE controller methods are placeholders, and shoe detail/create/update/delete routes are absent. Those actions are not offered in the storefront. Profile editing therefore remains unavailable.
+The actual backend source differs from the earlier Swagger snapshot. Its account POST/PUT/DELETE controller methods are placeholders, while shoe detail/create/update/delete routes are implemented under `/shoes`. The storefront uses the catalogue list for browsing and detail views. Profile editing therefore remains unavailable.
 
 There are no order, checkout/payment, avatar, birthday, gender, or cart-color persistence endpoints. The old simulated purchase flow, example orders, local profile editor and local cart storage have been removed. Order/checkout URLs explain that those features are unavailable; they do not create orders or display invented records. Product colors are shown as available colors, with no unsupported cart-color selector.
 

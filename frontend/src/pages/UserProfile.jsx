@@ -1,19 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { authApi } from '../api/auth';
 import { usersApi } from '../api/users';
 import { accountName, readUser, userIdOf } from '../data/backend';
 
 export default function UserProfile() {
-  const { user, clearSession } = useAuth();
+  const { user } = useAuth();
   const ownerId = userIdOf(user);
   const [details, setDetails] = useState({ status: 'loading', user: null, error: '' });
   const [reload, setReload] = useState(0);
-  const [logoutBusy, setLogoutBusy] = useState(false);
-  const [logoutError, setLogoutError] = useState('');
-  const loggingOut = useRef(false);
-  const navigate = useNavigate();
   useEffect(() => {
     if (!ownerId) return;
     const controller = new AbortController();
@@ -25,24 +20,12 @@ export default function UserProfile() {
     });
     return () => controller.abort();
   }, [ownerId, reload]);
-  async function logout() {
-    if (loggingOut.current) return;
-    loggingOut.current = true; setLogoutBusy(true); setLogoutError('');
-    try {
-      await authApi.logout({ protectedRequest: true });
-      clearSession(); navigate('/login', { replace: true });
-    } catch (error) { setLogoutError(`Logout failed. ${error.message}`); }
-    finally { loggingOut.current = false; setLogoutBusy(false); }
-  }
   const name = accountName(details.user || user);
   return <div className="profile-page">
     <header className="profile-page-heading d-flex flex-wrap align-items-end justify-content-between gap-3">
       <h1>My account<span className="heading-dot">.</span></h1>
-      <div className="d-flex flex-wrap align-items-center gap-3"><Link className="profile-back-link" to="/shoes">Continue browsing ↗</Link>
-        <button className="btn profile-discard-button" disabled={logoutBusy} onClick={logout}>{logoutBusy ? 'Logging out…' : 'Logout'}</button>
-      </div>
+      <Link className="profile-back-link" to="/shoes">Continue browsing ↗</Link>
     </header>
-    {logoutError && <p className="alert alert-danger" role="alert">{logoutError}</p>}
     <div className="profile-layout">
       <aside className="profile-sidebar" aria-label="Profile summary"><div className="profile-summary card">
         <div className="profile-avatar" aria-hidden="true"><span>{name.trim().split(/ +/).slice(0, 2).map(word => [...word][0]).join('').toUpperCase()}</span></div>
